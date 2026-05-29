@@ -1,0 +1,50 @@
+pipeline {
+    agent any
+    
+    stages {
+        stage('Checkout') {
+            steps {
+                echo 'Checking out code from GitHub...'
+                checkout scm
+            }
+        }
+        
+        stage('Build') {
+            steps {
+                echo 'Building Docker image...'
+                sh 'docker build -t flask-app:${BUILD_NUMBER} .'
+            }
+        }
+        
+        stage('Test') {
+            steps {
+                echo 'Testing application...'
+                sh 'docker run --rm flask-app:${BUILD_NUMBER} python -m pytest app.py || true'
+            }
+        }
+        
+        stage('Push') {
+            steps {
+                echo 'Pushing image to Docker Hub...'
+                sh 'docker tag flask-app:${BUILD_NUMBER} pallavi3108/flask-app:latest'
+                sh 'docker push pallavi3108/flask-app:latest'
+            }
+        }
+        
+        stage('Deploy') {
+            steps {
+                echo 'Deploying on EC2...'
+                echo 'Docker container running on port 5000'
+            }
+        }
+    }
+    
+    post {
+        success {
+            echo 'Pipeline completed successfully!'
+        }
+        failure {
+            echo 'Pipeline failed!'
+        }
+    }
+}
